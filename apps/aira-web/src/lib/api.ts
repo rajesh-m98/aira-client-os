@@ -45,10 +45,44 @@ export const webTokenStorage: TokenStorage = {
   },
 };
 
-// Google OAuth URL for web
-export const GOOGLE_AUTH_URL =
-  process.env.NEXT_PUBLIC_GOOGLE_AUTH_URL ||
-  '';
+// Google OAuth URL construction
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
+const REDIRECT_URI = process.env.NEXT_PUBLIC_REDIRECT_URI || '';
+
+/**
+ * Constructs a complete Google OAuth URL with all required parameters
+ * @param state - Optional state parameter for CSRF protection and routing hints
+ * @returns Complete Google OAuth URL
+ */
+export function buildGoogleAuthUrl(state: string = 'auth:web'): string {
+  if (!GOOGLE_CLIENT_ID || !REDIRECT_URI) {
+    console.error('Google OAuth not configured. Please set NEXT_PUBLIC_GOOGLE_CLIENT_ID and NEXT_PUBLIC_REDIRECT_URI');
+    return '';
+  }
+
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    response_type: 'code',
+    scope: [
+      'openid',
+      'email',
+      'profile',
+      'https://www.googleapis.com/auth/gmail.readonly',
+      'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/calendar',
+      'https://www.googleapis.com/auth/drive.readonly',
+    ].join(' '),
+    access_type: 'offline',
+    prompt: 'consent',
+    state: state,
+  });
+
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+}
+
+// Legacy export for backwards compatibility
+export const GOOGLE_AUTH_URL = buildGoogleAuthUrl();
 
 const apiClient = initApiClient({
   baseURL,

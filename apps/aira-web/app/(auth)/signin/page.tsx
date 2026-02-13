@@ -5,21 +5,25 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { AuthLayout } from '@/components/layout';
 import { OAuthButtons } from '@/components/auth/oauth-buttons';
-import { GOOGLE_AUTH_URL } from '@/lib/api';
+import { buildGoogleAuthUrl } from '@/lib/api';
 
 export default function SignInPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
+    setError(null);
 
-    // Redirect to Google OAuth URL with web state
-    const authUrl = `${GOOGLE_AUTH_URL}?state=auth:web`;
+    // Build the complete Google OAuth URL
+    const authUrl = buildGoogleAuthUrl('auth:web');
 
-    if (GOOGLE_AUTH_URL) {
+    if (authUrl) {
       window.location.href = authUrl;
     } else {
-      console.error('GOOGLE_AUTH_URL is not configured');
+      setError(
+        'Google Sign-In is not configured. Please check your environment variables.',
+      );
       setIsLoading(false);
     }
   };
@@ -40,6 +44,17 @@ export default function SignInPage() {
           onGoogleClick={handleGoogleSignIn}
           isLoading={isLoading}
         />
+
+        {/* Error Message */}
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500"
+          >
+            {error}
+          </motion.div>
+        )}
 
         {/* Divider */}
         <div className="relative">
